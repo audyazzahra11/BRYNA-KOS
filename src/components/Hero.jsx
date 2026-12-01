@@ -1,9 +1,21 @@
 import { ArrowDownRight, MessageCircle } from 'lucide-react';
 import { kosData } from '../data/kosData';
+import { useRoomData } from '../hooks/useRoomData';
 import SafeImage from './SafeImage';
 
 export default function Hero() {
   const { hero } = kosData;
+  const { room, availableCount } = useRoomData();
+
+  const highlights = hero.highlights.map((item, index) => {
+    if (index !== 0) return item;
+    const availabilityText =
+      availableCount > 0 ? ` (${availableCount} Tersedia)` : '';
+    return {
+      ...item,
+      value: `${room.totalRooms} Total Kamar${availabilityText}`,
+    };
+  });
 
   const handleSmoothScroll = (event, href) => {
     event.preventDefault();
@@ -56,10 +68,10 @@ export default function Hero() {
 
             {/* Clean unboxed highlights strip */}
             <div className="mt-10 pt-6 border-t border-[#49382B]/12 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-[#49382B]">
-              {hero.highlights.map((item, index) => (
+              {highlights.map((item, index) => (
                 <div key={item.label} className="flex items-center gap-6">
                   <span className="tabular-nums whitespace-nowrap">{item.value}</span>
-                  {index < hero.highlights.length - 1 && (
+                  {index < highlights.length - 1 && (
                     <span
                       aria-hidden="true"
                       className="text-[#8B6F55]/50 select-none"

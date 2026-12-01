@@ -1,11 +1,28 @@
 import { useState } from 'react';
-import { Check, Lock, MessageCircle } from 'lucide-react';
+import { Check, CheckCircle2, Lock, MessageCircle } from 'lucide-react';
 import { kosData } from '../data/kosData';
+import { useRoomData } from '../hooks/useRoomData';
 import { useScrollReveal } from '../hooks/useScrollReveal';
 import SafeImage from './SafeImage';
 
+const statusMeta = {
+  available: {
+    label: 'Tersedia',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  },
+  occupied: {
+    label: 'Terisi',
+    badgeClass: 'bg-[#E9DFD0]/65 text-[#49382B] border-[#49382B]/15',
+  },
+  maintenance: {
+    label: 'Perawatan',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+  },
+};
+
 export default function Room() {
-  const { room, contact } = kosData;
+  const { contact } = kosData;
+  const { room, rooms, availableCount } = useRoomData();
   const { ref, isVisible } = useScrollReveal();
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
@@ -74,12 +91,20 @@ export default function Room() {
             {/* Room details */}
             <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
               <div>
-                {/* Prominent FULL status banner */}
+                {/* Prominent availability status banner */}
                 <div
                   role="status"
-                  className="mb-6 px-4 py-3 rounded-xl bg-[#E9DFD0]/75 border border-[#49382B]/20 flex items-center gap-3 text-[#49382B]"
+                  className={`mb-6 px-4 py-3 rounded-xl border flex items-center gap-3 ${
+                    room.isFull
+                      ? 'bg-[#E9DFD0]/75 border-[#49382B]/20 text-[#49382B]'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  }`}
                 >
-                  <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {room.isFull ? (
+                    <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                  )}
                   <span className="text-sm font-semibold">{room.statusLabel}</span>
                 </div>
 
@@ -106,12 +131,54 @@ export default function Room() {
                   </div>
                 </div>
 
-                <div className="mt-6 flex items-center justify-between text-sm text-[#292522]/80">
-                  <span>Jumlah Total Kamar</span>
-                  <span className="font-semibold text-[#292522] tabular-nums">
-                    {room.totalRooms} kamar
-                  </span>
+                <div className="mt-6 space-y-2 text-sm text-[#292522]/80">
+                  <div className="flex items-center justify-between">
+                    <span>Jumlah Total Kamar</span>
+                    <span className="font-semibold text-[#292522] tabular-nums">
+                      {room.totalRooms} kamar
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Kamar Tersedia</span>
+                    <span className="font-semibold text-[#292522] tabular-nums">
+                      {availableCount} dari {room.totalRooms} kamar
+                    </span>
+                  </div>
                 </div>
+
+                {/* Room unit availability grid (1-8) */}
+                {rooms.length > 0 && (
+                  <div className="mt-6">
+                    <p className="text-xs font-semibold text-[#8B6F55] mb-3">
+                      Daftar Ketersediaan Unit Kamar
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {rooms.map((unit) => {
+                        const meta = statusMeta[unit.status] || statusMeta.occupied;
+                        return (
+                          <div
+                            key={unit.id ?? unit.roomNumber}
+                            className="px-3 py-2 rounded-xl border border-[#49382B]/12 bg-[#F8F5EF]/50 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-[#292522] tabular-nums">
+                                Kamar {unit.roomNumber}
+                              </p>
+                              <p className="text-[11px] text-[#292522]/60">
+                                Lt. {unit.floor}
+                              </p>
+                            </div>
+                            <span
+                              className={`text-[11px] font-medium px-2 py-0.5 rounded-md border shrink-0 ${meta.badgeClass}`}
+                            >
+                              {meta.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Room facilities list */}
                 <div className="mt-6">
